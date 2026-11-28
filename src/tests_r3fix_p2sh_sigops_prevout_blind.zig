@@ -500,6 +500,41 @@ test "tests_r3fix_p2sh_sigops control: a 15-sigop P2SH spend with one fee-paying
     try testing.expectEqual(@as(usize, 0), r.mp.entries.count());
 }
 
+test "tests_r3fix_p2sh_sigops order: a 16-sigop P2SH spend with a stuffed witness is bad-txns-nonstandard-inputs, not bad-witness-nonstandard, in testmempoolaccept" {
+    // Core v31.1 PreChecks runs AreInputsStandard before IsWitnessStandard
+    // (validation.cpp): in #106's single-tx dry-run block, the P2SH sigop
+    // rule (validateInputsStandardness gate 3) wins over witness stuffing.
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const redeem = try skippedSigopsRedeem(a, 16);
+    const op = types.OutPoint{ .hash = PREV, .index = 0 };
+    const r = try rig(a, try chainWithCoin(a, op, 100_000, try p2shOf(a, redeem)));
+    const tx = try spendOf(a, op, try pushOf(a, redeem), null);
+    @constCast(tx.inputs)[0].witness = try a.dupe([]const u8, &.{&SCRIPT_OP_TRUE});
+
+    const row = try tma1(a, r.srv, tx);
+    try expectRejected(row, NSI);
+    try testing.expectEqualStrings(NSI, row.get("reject-details").?.string);
+}
+
+test "tests_r3fix_p2sh_sigops control: a 15-sigop P2SH spend with a stuffed witness is bad-witness-nonstandard in testmempoolaccept" {
+    // With <= 15 redeemScript sigops, AreInputsStandard passes and
+    // IsWitnessStandard rejects the non-witness-program P2SH witness stuffing.
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const redeem = try skippedSigopsRedeem(a, 15);
+    const op = types.OutPoint{ .hash = PREV, .index = 0 };
+    const r = try rig(a, try chainWithCoin(a, op, 100_000, try p2shOf(a, redeem)));
+    const tx = try spendOf(a, op, try pushOf(a, redeem), null);
+    @constCast(tx.inputs)[0].witness = try a.dupe([]const u8, &.{&SCRIPT_OP_TRUE});
+
+    const row = try tma1(a, r.srv, tx);
+    try expectRejected(row, "bad-witness-nonstandard");
+    try testing.expectEqualStrings("bad-witness-nonstandard", row.get("reject-details").?.string);
+}
+
 // --- package RBF (submitpackage): the child's PreChecks run in packageRbf ---
 
 const ACS_SCRIPTSIG = [_]u8{ 0x01, 0x51 }; // push OP_TRUE: spends P2SH(OP_TRUE)
