@@ -4023,9 +4023,11 @@ pub const Mempool = struct {
     ///      explicitly (Core treats WITNESS_UNKNOWN prevouts as non-standard to
     ///      spend).
     ///   3. P2SH prevout with redeemScript > MAX_P2SH_SIGOPS (15) sigops → reject.
-    ///      Uses the actual prevout type (from spent_scripts) so only real P2SH
-    ///      inputs are gated.  addTransaction and the package path run the
-    ///      same rule earlier, at Core's place (p2shSigopsOverLimit).
+    ///      Uses the actual prevout type (from spent_scripts) through
+    ///      p2shRedeemSigopsOverLimit, so only real P2SH inputs are gated.
+    ///      Single-tx testmempoolaccept runs validateInputsStandardness at §3b;
+    ///      addTransaction, the package-rate path, package testmempoolaccept
+    ///      and packageTxPrechecks run p2shSigopsOverLimit at Core's place.
     ///
     /// `spent_scripts[i]` must be the scriptPubKey of the output spent by
     /// `tx.inputs[i]` (populated from UTXO set / mempool parent).
@@ -4062,20 +4064,10 @@ pub const Mempool = struct {
                 return MempoolError.NonStandard;
             }
 
-            // Gate 3: P2SH prevout — accurate redeemScript sigops check.
-            if (stype == .p2sh and input.script_sig.len > 0) {
-                // Build a dummy P2SH scriptPubKey so getP2SHSigOpCount takes
-                // the P2SH branch and extracts sigops from the last push item.
-                const dummy_p2sh = [_]u8{
-                    0xa9, 0x14,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    0x87,
-                };
-                const redeem_sigops = script.getP2SHSigOpCount(&dummy_p2sh, input.script_sig);
-                if (redeem_sigops > consensus.MAX_P2SH_SIGOPS) {
-                    return MempoolError.NonStandard;
-                }
+            // Gate 3: P2SH prevout — accurate redeemScript sigops check
+            // (the same predicate p2shSigopsOverLimit applies).
+            if (p2shRedeemSigopsOverLimit(prevout_script, input.script_sig)) {
+                return MempoolError.NonStandard;
             }
         }
     }
@@ -4088,11 +4080,13 @@ pub const Mempool = struct {
     /// spending anything else never has its scriptSig read as a script here.
     ///
     /// Run at Core's place in PreChecks (after CheckTxInputs and the BIP-68
-    /// locks, before IsWitnessStandard and CheckFeeRate) by addTransaction,
-    /// the package path and the testmempoolaccept dry run.  Prevouts come
-    /// from the mempool, the earlier members of a testmempoolaccept package,
-    /// or the UTXO set; an input that resolves to none was already refused as
-    /// missing-inputs.  validateInputsStandardness gate 3 is the same rule.
+    /// locks, before IsWitnessStandard, PreCheckEphemeralTx and CheckFeeRate)
+    /// by addTransaction, the package-rate path, package testmempoolaccept and
+    /// packageTxPrechecks.  Single-tx testmempoolaccept runs
+    /// validateInputsStandardness in the same slot (gate 3 calls
+    /// p2shRedeemSigopsOverLimit).  Prevouts come from the mempool, the earlier
+    /// members of a package, or the UTXO set; an input that resolves to none
+    /// was already refused as missing-inputs.
     fn p2shSigopsOverLimit(self: *Mempool, tx: *const types.Transaction) MempoolError!bool {
         for (tx.inputs) |input| {
             if (self.getOutputFromMempool(&input.previous_output)) |out| {
