@@ -9,13 +9,13 @@ A Bitcoin full node written from scratch in Zig. One of the ten [hashhog](https:
 | Area | State |
 |---|---|
 | Block validation | Full consensus rules (BIP-16/34/65/66/68/112/113/141/143/147/341/342). The script interpreter runs Core's `script_tests.json` and `sighash.json` vectors (`zig build test-script test-sighash`, see [docs/status.md](docs/status.md)). |
-| UTXO set vs Core | `gettxoutsetinfo` `hash_serialized_3` matches Bitcoin Core v31.1 on the same chain; [docs/status.md](docs/status.md) has a 5-minute regtest check and the mainnet method. |
-| RPC | 139 JSON-RPC methods with Core's names and result shapes; error codes for missing or malformed parameters often differ. See [docs/rpc.md](docs/rpc.md). |
+| UTXO set vs Core | `gettxoutsetinfo` `hash_serialized_3` matches Bitcoin Core v31.1 on mainnet from genesis to height 958,794 with `--noassumevalid` (`29692050…6e7af0`, 166,180,925 coins); [docs/status.md](docs/status.md) has a 5-minute regtest check and the mainnet method. |
+| RPC | 140 JSON-RPC methods with Core's names and result shapes; error codes for missing or malformed parameters often differ. See [docs/rpc.md](docs/rpc.md). |
 | P2P | Headers-first sync, BIP-324 v2 transport, addrv2, compact blocks, BIP-157/158 filters (opt-in), Tor/I2P proxies. Tests in `src/tests_*.zig`. |
-| Test suite | `zig build test`: 4,893 of 4,905 tests pass, 12 skipped, none fail. See [docs/status.md](docs/status.md#test-suite). |
+| Test suite | `zig build test`: 5,499 of 5,511 tests pass, 12 skipped, none fail. See [docs/status.md](docs/status.md#test-suite). |
 | Wallet | Descriptor wallet, PSBT and coin selection work on regtest and are unit-tested. Not reviewed for custody: see [SECURITY.md](SECURITY.md). |
 
-Last updated: 2026-10-16.
+Last updated: 2026-12-14.
 
 ## Quick start
 
@@ -24,7 +24,7 @@ Tested on Debian 13 with Zig 0.13.0. Other Zig versions do not build this tree; 
 ```bash
 sudo apt-get install -y librocksdb-dev libsecp256k1-dev curl git
 git clone https://github.com/hashhog/clearbit.git && cd clearbit
-zig build -Doptimize=ReleaseFast        # a few minutes; binary in zig-out/bin/clearbit
+zig build -Doptimize=ReleaseSafe        # a few minutes; keeps runtime safety checks enabled
 DATADIR=$(mktemp -d)
 ./zig-out/bin/clearbit --regtest --datadir="$DATADIR" --metricsport=0 &
 sleep 5
@@ -33,7 +33,7 @@ curl -s --user "$(cat "$DATADIR/regtest/.cookie")" \
 curl -s --user "$(cat "$DATADIR/regtest/.cookie")" -d '{"method":"stop","params":[]}' http://127.0.0.1:18443/
 ```
 
-The first `curl` prints the regtest genesis state (`"chain":"regtest","blocks":0`). `--metricsport=0` turns off the Prometheus endpoint, which otherwise listens on all interfaces on port 9332.
+The first `curl` prints the regtest genesis state (`"chain":"regtest","blocks":0`). Use `ReleaseSafe` rather than `ReleaseFast` so Zig's runtime integer-overflow and bounds checks stay active during consensus validation. `--metricsport=0` turns off the Prometheus endpoint, which otherwise listens on `127.0.0.1:9332` without authentication.
 
 ## Running
 
@@ -60,12 +60,12 @@ curl -s --user "$(cat "$DATADIR/regtest/.cookie")" -d '{"method":"getnewaddress"
 curl -s http://127.0.0.1:18443/rest/chaininfo.json
 ```
 
-As in Core, wallet calls go to a named wallet through the `/wallet/<name>` URL path. A Core-style REST interface is always on under `/rest/` and has no authentication. The method list and known differences from Core are in [docs/rpc.md](docs/rpc.md).
+As in Core, wallet calls go to a named wallet through the `/wallet/<name>` URL path. A Core-style REST interface is always on under `/rest/` on the RPC port and has no authentication, and the Prometheus endpoint (`/metrics`, `/health`) also has no authentication. Both `--rpcbind` and `--metricsbind` default to `127.0.0.1`; keep them on loopback or behind a firewall or authenticated reverse proxy, and do not expose them to untrusted networks. The method list and known differences from Core are in [docs/rpc.md](docs/rpc.md).
 
 ## Development
 
 ```bash
-zig build test                   # unit and integration tests (about 4,900; a few minutes)
+zig build test                   # unit and integration tests (about 5,500; a few minutes)
 ```
 
 ```

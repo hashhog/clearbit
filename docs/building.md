@@ -23,11 +23,11 @@ This was tested on Debian 13 with `librocksdb-dev` 9.10 and `libsecp256k1-dev` 0
 ## Build
 
 ```bash
-zig build -Doptimize=ReleaseFast
+zig build -Doptimize=ReleaseSafe
 ./zig-out/bin/clearbit --version
 ```
 
-The node binary is `zig-out/bin/clearbit`. The same step also builds the helper programs `test_script`, `test_sighash`, `verifyscript_shim` and `bip341_shim` into `zig-out/bin/`; they are only used for testing. Without `-Doptimize` you get a Debug build, which is much slower but keeps Zig's runtime safety checks (integer overflow, bounds) turned on. `-Doptimize=ReleaseSafe` keeps those checks with optimisation.
+The node binary is `zig-out/bin/clearbit`. The same step also builds the helper programs `test_script`, `test_sighash`, `verifyscript_shim` and `bip341_shim` into `zig-out/bin/`; they are only used for testing. `-Doptimize=ReleaseSafe` is recommended for running the node: it optimises the binary while keeping Zig's runtime safety checks (integer overflow, bounds) enabled during consensus validation. Without `-Doptimize` you get a Debug build, which is much slower; `-Doptimize=ReleaseFast` disables runtime safety checks.
 
 ## Build options
 
@@ -43,7 +43,7 @@ The node binary is `zig-out/bin/clearbit`. The same step also builds the helper 
 Example with ZeroMQ:
 
 ```bash
-zig build -Doptimize=ReleaseFast -Dzmq=true
+zig build -Doptimize=ReleaseSafe -Dzmq=true
 ```
 
 `build-release.sh` in the repository root is a shortcut for `zig build -Doptimize=ReleaseFast -Drocksdb=true`.
@@ -51,7 +51,7 @@ zig build -Doptimize=ReleaseFast -Dzmq=true
 ## Tests
 
 ```bash
-zig build test                          # every test step, about 4,900 tests
+zig build test                          # every test step, about 5,500 tests
 zig build test-unit -Dtest-filter=bip39 # main module only, tests whose name contains "bip39"
 zig build --help                        # lists every test-* step
 ```
@@ -64,7 +64,7 @@ Release tags (`v1.0.0`, `v1.0.1`, `v1.0.2`) are ordinary git tags; no binaries a
 
 ```bash
 git checkout v1.0.2
-zig build -Doptimize=ReleaseFast
+zig build -Doptimize=ReleaseSafe
 strip -o clearbit.stripped zig-out/bin/clearbit    # strip is in binutils
 sha256sum clearbit.stripped
 ```

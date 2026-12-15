@@ -13,11 +13,11 @@ curl -s --user "$COOKIE" -d '[{"method":"getblockcount"},{"method":"getbestblock
 curl -s --user "$COOKIE" -d '{"method":"help","params":["getblockhash"]}' http://127.0.0.1:18443/
 ```
 
-`help` with no argument lists 125 methods. The dispatch table in `src/rpc.zig` (`handleSingleRequest`) has 139; the 14 extra ones are marked † below and answer normally. Several of them are also hidden from `help` in Core (`generate*`, `invalidateblock`, `reconsiderblock`, `addpeeraddress`).
+`help` with no argument lists 125 methods. The dispatch table in `src/rpc.zig` (`handleSingleRequest`) has 140; the 15 extra ones are marked † below and answer normally. Several of them are also hidden from `help` in Core (`generate*`, `invalidateblock`, `reconsiderblock`, `addpeeraddress`, `setmocktime`).
 
 ## REST
 
-A REST interface like Core's is always on at `/rest/` on the RPC port. It needs no authentication, so do not expose the RPC port beyond hosts you trust. Endpoints: `chaininfo.json`, `mempool/info.json`, `mempool/contents.json`, `block/<hash>`, `block/notxdetails/<hash>`, `tx/<txid>`, `headers/<count>/<hash>`, `blockhashbyheight/<height>`, `getutxos[/checkmempool]/<txid>-<n>/...`, `blockfilter/<type>/<hash>`, `blockfilterheaders/<type>/<count>/<hash>`, each with a `.bin`, `.hex` or `.json` suffix.
+A REST interface like Core's is always on at `/rest/` on the RPC port. It needs no authentication (nor does optional `--payjoin-receiver` on `POST /payjoin`), so keep `--rpcbind` on `127.0.0.1` or restrict the RPC port with a firewall to hosts you trust. Endpoints: `chaininfo.json`, `mempool/info.json`, `mempool/contents.json`, `block/<hash>`, `block/notxdetails/<hash>`, `tx/<txid>`, `headers/<count>/<hash>`, `blockhashbyheight/<height>`, `getutxos[/checkmempool]/<txid>-<n>/...`, `blockfilter/<type>/<hash>`, `blockfilterheaders/<type>/<count>/<hash>`, each with a `.bin`, `.hex` or `.json` suffix.
 
 ```bash
 curl -s http://127.0.0.1:18443/rest/chaininfo.json
@@ -85,6 +85,7 @@ curl -s http://127.0.0.1:18443/rest/chaininfo.json
 | `getrpcinfo` |  |
 | `help` |  |
 | `logging` |  |
+| `setmocktime` † | Regtest only. |
 | `stop` |  |
 | `uptime` |  |
 

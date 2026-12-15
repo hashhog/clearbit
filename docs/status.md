@@ -1,6 +1,6 @@
 # Status and how to check it
 
-Each row of the status table in the [README](../README.md) can be checked with the commands on this page. Last updated 2026-10-16, against the `master` commit of that date. Commands run from the repository root after `zig build -Doptimize=ReleaseFast`.
+Each row of the status table in the [README](../README.md) can be checked with the commands on this page. Last updated 2026-12-14, against the `master` commit of that date. Commands run from the repository root after `zig build -Doptimize=ReleaseSafe`.
 
 ## Test suite
 
@@ -8,10 +8,10 @@ Each row of the status table in the [README](../README.md) can be checked with t
 zig build test --summary all
 ```
 
-On 2026-10-16 this ran 134 build steps: 4,905 tests, of which 4,893 passed, 12 were skipped and none failed. It takes a few minutes. The output also contains many log lines from tests that exercise failure paths (closed connections, rejected reorganisations); they are expected. The last lines give the totals:
+On 2026-12-14 this ran 188 build steps: 5,511 tests, of which 5,499 passed, 12 were skipped and none failed. It takes a few minutes. The output also contains many log lines from tests that exercise failure paths (closed connections, rejected reorganisations); they are expected. The last lines give the totals:
 
 ```
-Build Summary: 134/134 steps succeeded; 4893/4905 tests passed; 12 skipped
+Build Summary: 188/188 steps succeeded; 5499/5511 tests passed; 12 skipped
 ```
 
 ## Script interpreter against Core's vectors
@@ -23,7 +23,7 @@ git clone --depth 1 --branch v31.1 https://github.com/bitcoin/bitcoin.git ../bit
 zig build test-script test-sighash
 ```
 
-Results on 2026-10-16: all 500 sighash vectors pass. Of the 1,222 script vectors, 1,174 run and pass and none fail. The other 48 are witness vectors without a trailing comment; the harness counts them in the total but does not run them.
+Results on 2026-12-14: all 500 sighash vectors pass. Of the 1,222 script vectors, 1,174 run and pass (including 65 witness tests) and none fail. The other 48 are witness vectors without a trailing comment; the harness counts them in the total but does not run them.
 
 ## UTXO set against Core, on regtest
 
@@ -48,7 +48,7 @@ Both report `"height": 200`, the same `bestblock`, and `"hash_serialized_3": "55
 
 The same comparison works on mainnet but needs a full sync of both nodes. Run clearbit with `--noassumevalid` so every script is verified, wait until both nodes report the same `bestblock` in `gettxoutsetinfo`, and compare `hash_serialized_3`.
 
-Bitcoin Core can also produce the hash for a past height, so you do not have to catch both nodes at the same tip: `bitcoin-cli -named dumptxoutset path=<file> rollback=<height>` returns it as `txoutset_hash`. For height 958,794 Core's value is `29692050559b8f064a03af9cd605040e71d1d978fa22947c079cc7e5546e7af0` over 166,180,925 coins; a clearbit node whose tip is at that height must report the same `hash_serialized_3`.
+Bitcoin Core can also produce the hash for a past height, so you do not have to catch both nodes at the same tip: `bitcoin-cli -named dumptxoutset path=<file> rollback=<height>` returns it as `txoutset_hash`. For height 958,794 Core's value is `29692050559b8f064a03af9cd605040e71d1d978fa22947c079cc7e5546e7af0` over 166,180,925 coins. A full mainnet clearbit sync from genesis to height 958,794 with `--noassumevalid` matched this `hash_serialized_3` and coin count.
 
 ## RPC coverage
 
@@ -58,16 +58,16 @@ Start a regtest node as in the README's quick start, then:
 curl -s --user "$(cat "$DATADIR/regtest/.cookie")" -d '{"method":"help","params":[]}' http://127.0.0.1:18443/
 ```
 
-`help` lists 125 methods. [rpc.md](rpc.md) lists all 139 that the dispatch table handles, and the differences from Core that are known.
+`help` lists 125 methods. [rpc.md](rpc.md) lists all 140 that the dispatch table handles, and the differences from Core that are known.
 
 ## Known limitations
 
 - Signet is not supported.
 - `--reindex` only prints instructions; to rebuild, delete `<datadir>/<network>/chainstate` and restart.
 - Values in the config file override the same flags on the command line (Core does the opposite).
-- `--testnet4`, `--metricsport`, `--wallet` and `--peerbloomfilters` work but are missing from `--help`.
-- The Prometheus endpoint is on by default and listens on all interfaces; pass `--metricsport=0` to turn it off.
-- The REST interface is always on and has no authentication.
+- `--testnet4`, `--wallet`, `--peerbloomfilters`, and `--asmap` work but are missing from `--help`.
+- The Prometheus endpoint is on by default on `127.0.0.1:9332` and has no authentication; pass `--metricsport=0` to turn it off, or `--metricsbind=<addr>` behind a firewall to expose it beyond loopback.
+- The REST interface is always on under `/rest/` on the RPC port and has no authentication; optional `--payjoin-receiver` (`POST /payjoin`, off by default) also takes no RPC credentials.
 - The RPC server cannot use TLS (Zig 0.13 has no TLS server).
 - `--version` and `/health` report `v0.1.0`, while the release tags and `CHANGELOG.md` are at 1.0.2.
 - For some RPCs, missing or malformed parameters return `-32602` or different wording instead of Core's codes ([rpc.md](rpc.md)).

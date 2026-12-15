@@ -9,7 +9,7 @@
 | testnet3 | `--testnet` | 18333 | 18332 | `<datadir>/testnet3/` |
 | regtest | `--regtest` | 18444 | 18443 | `<datadir>/regtest/` |
 
-Signet is not supported. The P2P port listens on all interfaces; the RPC port binds to `127.0.0.1` unless you change `--rpcbind`. A Prometheus endpoint listens on all interfaces on port 9332 (all networks) unless you pass `--metricsport=0`.
+Signet is not supported. The P2P port listens on all interfaces. Both the RPC port (`--rpcbind`) and the Prometheus metrics port (`--metricsbind`, port 9332 across all networks; `--metricsport=0` disables it) bind `127.0.0.1` by default. Because `/rest/` on the RPC port, optional `--payjoin-receiver` (`POST /payjoin`), and the Prometheus endpoints (`/metrics`, `/health`) have no authentication, keep `--rpcbind` and `--metricsbind` on loopback or restrict them with a firewall or authenticated reverse proxy.
 
 ## Command-line flags
 
@@ -46,18 +46,20 @@ Flags are written `--name=value` (a space between name and value is not accepted
 | `--onion=<host:port>` | | SOCKS5 proxy for Tor `.onion` peers. |
 | `--i2psam=<host:port>` | | I2P SAM bridge. |
 | `--cjdnsreachable`, `--cjdnsreachable=0\|1` | off | Treat `fc00::/7` addresses as reachable CJDNS peers. |
-| `--asmap=<file>` | | ASN map for peer bucketing, in Core's asmap format. |
+| `--asmap=<file>` † | | ASN map for peer bucketing, in Core's asmap format. |
 
 ### RPC and monitoring
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--rpcbind=<addr>` | `127.0.0.1` | RPC listen address. |
+| `--rpcbind=<addr>` | `127.0.0.1` | RPC listen address. Keep on loopback or behind a firewall (note `/rest/` is unauthenticated). |
 | `--rpcport=<port>` | per network | RPC port. |
 | `--rpcuser=<user>`, `--rpcpassword=<pw>` | | Password authentication. A cookie is always written as well (see below). |
 | `--rpc-tls-cert=<path>`, `--rpc-tls-key=<path>` | | Reserved. Zig 0.13 has no TLS server, so setting both makes the node refuse to start rather than fall back to plain HTTP. |
 | `--payjoin-server-url=<url>` | | BIP-78 PayJoin receiver endpoint used by `sendpayjoinrequest` and `getpayjoinrequest`. Plain `http://` only. |
-| `--metricsport=<port>` † | 9332 | Prometheus metrics port; `0` turns it off. Serves `/metrics` and `/health`. Listens on all interfaces. |
+| `--payjoin-receiver` | off | Serve the BIP-78 PayJoin receiver route `POST /payjoin` on the RPC port. Takes no RPC credentials by design; front with a reverse proxy or firewall if enabled. |
+| `--metricsport=<port>` | 9332 | Prometheus metrics port; `0` turns it off. Serves `/metrics` and `/health` with no authentication. |
+| `--metricsbind=<addr>` | `127.0.0.1` | Bind address for the Prometheus metrics server. Firewall port 9332 if bound beyond loopback. |
 | `--zmqpubrawblock=<addr>`, `--zmqpubhashblock=<addr>`, `--zmqpubrawtx=<addr>`, `--zmqpubhashtx=<addr>`, `--zmqpubsequence=<addr>` | | ZeroMQ notifications, as in Core. Only active in a binary built with `-Dzmq=true` ([building.md](building.md)). |
 
 ### Storage and validation
@@ -68,6 +70,7 @@ Flags are written `--name=value` (a space between name and value is not accepted
 | `--prune=<MiB>` | 0 | 0 keeps all blocks; 1 enables manual pruning (`pruneblockchain`); 550 or more is a target size. Values 2–549 are rejected. |
 | `--txindex` | off | Transaction index for `getrawtransaction` on confirmed transactions. |
 | `--blockfilterindex` | off | BIP-157/158 compact block filters. |
+| `--fallbackfee=<BTC/kvB>` | 0 | Wallet fee rate used when fee estimation has no data (`0` disables fallback fees). |
 | `--coinstatsindex` | off | Per-block UTXO statistics. |
 | `--txospenderindex` | off | Index of which transaction spent each output (`gettxspendingprevout` for confirmed spends). |
 | `--noassumevalid` | off | Verify the scripts of every block. By default scripts are skipped below the built-in assumevalid block, as in Core. |
@@ -99,7 +102,7 @@ These do their work and exit; start the node normally afterwards. They do not re
 
 clearbit reads `<datadir>/clearbit.conf`, or the file given with `--conf`, if it exists. The format is Core's: one `key=value` per line, `#` starts a comment, no sections. Boolean keys take `1` or `0`.
 
-Recognised keys: `testnet`, `testnet4`, `regtest`, `rpcuser`, `rpcpassword`, `rpcport`, `rpcbind`, `rpc-tls-cert`, `rpc-tls-key`, `payjoin-server-url`, `port`, `maxconnections`, `connect`, `dnsseed`, `fixedseeds`, `dbcache`, `prune`, `txindex`, `blockfilterindex`, `coinstatsindex`, `txospenderindex`, `maxmempool`, `mempoolexpiry`, `debug` (`1`, `0` or a category), `printtoconsole`, `logfile`, `daemon`, `pid`, `reindex`, `par`, `zmqpubrawblock`, `zmqpubhashblock`, `zmqpubrawtx`, `zmqpubhashtx`, `zmqpubsequence`. Other keys are ignored without a warning.
+Recognised keys: `testnet`, `testnet4`, `regtest`, `rpcuser`, `rpcpassword`, `rpcport`, `rpcbind`, `rpc-tls-cert` (`rpctlscert`), `rpc-tls-key` (`rpctlskey`), `payjoin-server-url` (`payjoinserverurl`), `payjoin-receiver` (`payjoinreceiver`), `port`, `maxconnections`, `connect`, `dnsseed`, `fixedseeds`, `dbcache`, `prune`, `txindex`, `blockfilterindex`, `fallbackfee`, `coinstatsindex`, `txospenderindex`, `maxmempool`, `mempoolexpiry`, `debug` (`1`, `0` or a category), `printtoconsole`, `logfile`, `daemon`, `pid`, `reindex`, `par`, `zmqpubrawblock`, `zmqpubhashblock`, `zmqpubrawtx`, `zmqpubhashtx`, `zmqpubsequence`. Other keys are ignored without a warning.
 
 The config file is read after the command line, so a key set in the file overrides the same flag on the command line. This is the reverse of Core.
 
@@ -149,7 +152,7 @@ For mainnet without pruning, plan for disk space similar to an unpruned Bitcoin 
 
 ## Monitoring and shutdown
 
-With `--metricsport` set to a non-zero port, `/metrics` serves Prometheus text and `/health` returns a small JSON object:
+With `--metricsport` set to a non-zero port, `/metrics` serves Prometheus text and `/health` returns a small JSON object on `--metricsbind` (default `127.0.0.1`, no authentication; firewall the port if you bind beyond loopback):
 
 ```bash
 curl -s http://127.0.0.1:9332/health
