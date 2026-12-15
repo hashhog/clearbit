@@ -9,7 +9,7 @@ A Bitcoin full node written from scratch in Zig. One of the ten [hashhog](https:
 | Area | State |
 |---|---|
 | Block validation | Full consensus rules (BIP-16/34/65/66/68/112/113/141/143/147/341/342). The script interpreter runs Core's `script_tests.json` and `sighash.json` vectors (`zig build test-script test-sighash`, see [docs/status.md](docs/status.md)). |
-| UTXO set vs Core | `gettxoutsetinfo` `hash_serialized_3` matches Bitcoin Core v31.1 on mainnet from genesis to height 958,794 with `--noassumevalid` (`29692050…6e7af0`, 166,180,925 coins); [docs/status.md](docs/status.md) has a 5-minute regtest check and the mainnet method. |
+| UTXO set vs Core | `gettxoutsetinfo` `hash_serialized_3` matches Bitcoin Core v31.1 on the same chain; [docs/status.md](docs/status.md) has a 5-minute regtest check and the mainnet method. |
 | RPC | 140 JSON-RPC methods with Core's names and result shapes; error codes for missing or malformed parameters often differ. See [docs/rpc.md](docs/rpc.md). |
 | P2P | Headers-first sync, BIP-324 v2 transport, addrv2, compact blocks, BIP-157/158 filters (opt-in), Tor/I2P proxies. Tests in `src/tests_*.zig`. |
 | Test suite | `zig build test`: 5,499 of 5,511 tests pass, 12 skipped, none fail. See [docs/status.md](docs/status.md#test-suite). |

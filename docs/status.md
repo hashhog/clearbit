@@ -48,7 +48,7 @@ Both report `"height": 200`, the same `bestblock`, and `"hash_serialized_3": "55
 
 The same comparison works on mainnet but needs a full sync of both nodes. Run clearbit with `--noassumevalid` so every script is verified, wait until both nodes report the same `bestblock` in `gettxoutsetinfo`, and compare `hash_serialized_3`.
 
-Bitcoin Core can also produce the hash for a past height, so you do not have to catch both nodes at the same tip: `bitcoin-cli -named dumptxoutset path=<file> rollback=<height>` returns it as `txoutset_hash`. For height 958,794 Core's value is `29692050559b8f064a03af9cd605040e71d1d978fa22947c079cc7e5546e7af0` over 166,180,925 coins. A full mainnet clearbit sync from genesis to height 958,794 with `--noassumevalid` matched this `hash_serialized_3` and coin count.
+Bitcoin Core can also produce the hash for a past height, so you do not have to catch both nodes at the same tip: `bitcoin-cli -named dumptxoutset path=<file> rollback=<height>` returns it as `txoutset_hash`. For height 958,794 Core's value is `29692050559b8f064a03af9cd605040e71d1d978fa22947c079cc7e5546e7af0` over 166,180,925 coins; a clearbit node whose tip is at that height must report the same `hash_serialized_3`.
 
 ## RPC coverage
 

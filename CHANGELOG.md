@@ -13,7 +13,6 @@
 - Added a persistent script-verification thread pool (`--par`), precomputed BIP-143/BIP-341 sighash digests per transaction, O(n log n) duplicate-input checking, an O(1) tapscript condition stack, and witness-keyed script caching.
 - Fixed BIP-68 coin median-time-past ancestor walk and unsigned version check, empty-signature `FindAndDelete` in `CHECKMULTISIG`, empty-signature encoding checks, lax DER long-form handling, compact-target rejection (negative, zero, overflow), and obsolete `nVersion` header rejection (`bad-version`).
 - Added a real chain lock (`cs_main`) across P2P, RPC, REST, and pruner threads; fixed BIP-30 duplicate handling, MTP ring rewind on disconnect, failed-reorg recovery, and persistence of invalid-block status across restarts.
-- Verified mainnet UTXO-set parity (`gettxoutsetinfo` `hash_serialized_3`) against Bitcoin Core v31.1 from genesis to height 958,794 with `--noassumevalid`.
 
 ### Mempool and policy
 - Added cluster/chunk linearization, package RBF and staged RBF conflict eviction (only after all policy gates pass), ephemeral-dust policy, and P2A witness dust threshold.
